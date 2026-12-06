@@ -1,0 +1,24 @@
+@model LogDetector.Models.SecuritySummaryViewModel
+
+<div class="bg-black text-light border-bottom border-secondary py-1 px-lg-4 px-3 small">
+    <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <span class="text-info fw-semibold">
+                <i class="fa-solid fa-layer-group me-1"></i>Live Status Bar:
+            </span>
+            <span>Batches: <strong class="text-white">@Model.TotalBatches</strong></span>
+            <span>Logged Threats: <strong class="text-danger">@Model.TotalThreatRecords</strong></span>
+            <span>Blocked IPs: <strong class="text-warning">@Model.TotalBlockedIps</strong></span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <span>
+                <i class="fa-solid fa-clock-rotate-left text-primary me-1"></i>Session Role:
+                <strong class="text-white">@Model.SessionRole</strong>
+                (Scans: <strong class="text-success">@Model.SessionScans</strong>)
+            </span>
+            <span class="badge bg-dark border border-secondary text-secondary">
+                <i class="fa-solid fa-memory me-1 text-info"></i>Source: @Model.CacheSource
+            </span>
+        </div>
+    </div>
+</div>

@@ -1,10 +1,13 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text;
+using LogDetector.Hubs;
 using LogDetector.Models;
 using LogDetector.Repositories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace LogDetector.Controllers
 {
@@ -16,31 +19,45 @@ namespace LogDetector.Controllers
         private readonly IThreatLogRepository _threatRepo;
         private readonly IBlockedIpRepository _blockedIpRepo;
         private readonly IWorkerTelemetryRepository _telemetryRepo;
+        private readonly IRepository<BlockedIp> _genericBlockedIpRepo;
+        private readonly IMemoryCache _cache;
+        private readonly IHubContext<NotificationHub> _hubContext;
 
         public AdminController(
             UserManager<ApplicationUser> userManager,
             ILogBatchRepository batchRepo,
             IThreatLogRepository threatRepo,
             IBlockedIpRepository blockedIpRepo,
-            IWorkerTelemetryRepository telemetryRepo)
+            IWorkerTelemetryRepository telemetryRepo,
+            IRepository<BlockedIp> genericBlockedIpRepo,
+            IMemoryCache cache,
+            IHubContext<NotificationHub> hubContext)
         {
             _userManager = userManager;
             _batchRepo = batchRepo;
             _threatRepo = threatRepo;
             _blockedIpRepo = blockedIpRepo;
             _telemetryRepo = telemetryRepo;
+            _genericBlockedIpRepo = genericBlockedIpRepo;
+            _cache = cache;
+            _hubContext = hubContext;
         }
 
-        // Full Admin Panel View
         [HttpGet]
         public async Task<IActionResult> Dashboard()
         {
             var user = await _userManager.GetUserAsync(User);
             ViewBag.FullName = user?.FullName ?? User.Identity?.Name ?? "Security Admin";
+
+            if (string.IsNullOrEmpty(HttpContext.Session.GetString("ActivePortalRole")))
+            {
+                HttpContext.Session.SetString("ActivePortalRole", "Admin");
+                HttpContext.Session.SetString("SessionLoginTime", DateTime.UtcNow.ToString("HH:mm:ss 'UTC'"));
+            }
+
             return View();
         }
 
-        // Called via $.ajax({ url: '/Admin/UploadLogFile', type: 'POST', data: formData, ... })
         [HttpPost]
         public async Task<IActionResult> UploadLogFile(IFormFile? logFile)
         {
@@ -53,39 +70,78 @@ namespace LogDetector.Controllers
             using var stream = logFile.OpenReadStream();
             var batch = await ParseAndStoreStreamAsync(stream, logFile.FileName, uploader);
 
+            int scansCount = (HttpContext.Session.GetInt32("SessionScansCount") ?? 0) + 1;
+            HttpContext.Session.SetInt32("SessionScansCount", scansCount);
+            HttpContext.Session.SetString("LastScannedFile", logFile.FileName);
+
+            InvalidateAnalysisCaches();
+
+            await _hubContext.Clients.All.SendAsync("ReceiveSecurityNotification", new
+            {
+                title = "New Log File Ingested",
+                message = $"{uploader} parsed '{logFile.FileName}' ({batch.TotalLinesParsed:N0} lines, {batch.ThreatsDetected} threats).",
+                severity = batch.ThreatsDetected > 0 ? "danger" : "info",
+                timestamp = DateTime.UtcNow
+            });
+
             return Json(new
             {
                 success = true,
                 message = $"Parsed {batch.TotalLinesParsed:N0} lines in {batch.ParseDurationMs}ms ({batch.ThreatsDetected} threats detected).",
-                batch
+                batch,
+                sessionScansCount = scansCount
             });
         }
 
-        // Called via $.post('/Admin/RunSampleScan')
         [HttpPost]
         public async Task<IActionResult> RunSampleScan()
         {
             string uploader = User.Identity?.Name ?? "admin@logdetective.local";
+            string fileName = $"server_access_{DateTime.UtcNow:HHmmss}.log";
             using var sampleStream = GenerateSampleLogStream();
-            var batch = await ParseAndStoreStreamAsync(sampleStream, $"server_access_{DateTime.UtcNow:HHmmss}.log", uploader);
+            var batch = await ParseAndStoreStreamAsync(sampleStream, fileName, uploader);
+
+            int scansCount = (HttpContext.Session.GetInt32("SessionScansCount") ?? 0) + 1;
+            HttpContext.Session.SetInt32("SessionScansCount", scansCount);
+            HttpContext.Session.SetString("LastScannedFile", fileName);
+
+            InvalidateAnalysisCaches();
+
+            await _hubContext.Clients.All.SendAsync("ReceiveSecurityNotification", new
+            {
+                title = "Server Attack Scan Completed",
+                message = $"Detected {batch.ThreatsDetected} threats across {batch.TotalLinesParsed} server log lines.",
+                severity = "danger",
+                timestamp = DateTime.UtcNow
+            });
 
             return Json(new
             {
                 success = true,
                 message = $"Server log scan complete: {batch.TotalLinesParsed} lines parsed, {batch.ThreatsDetected} threats stored via Dapper.",
-                batch
+                batch,
+                sessionScansCount = scansCount
             });
         }
 
-        // Called via $.post('/Admin/ResolveThreat', { id })
         [HttpPost]
         public async Task<IActionResult> ResolveThreat(int id)
         {
             bool updated = await _threatRepo.MarkAsResolvedAsync(id);
+            if (updated)
+            {
+                InvalidateAnalysisCaches();
+                await _hubContext.Clients.All.SendAsync("ReceiveSecurityNotification", new
+                {
+                    title = "Threat Alert Resolved",
+                    message = $"Threat alert #{id} was marked as resolved by {User.Identity?.Name ?? "Admin"}.",
+                    severity = "success",
+                    timestamp = DateTime.UtcNow
+                });
+            }
             return Json(new { success = updated });
         }
 
-        // Called via $.post('/Admin/BlockIp', { ipAddress, reason })
         [HttpPost]
         public async Task<IActionResult> BlockIp(string ipAddress, string reason)
         {
@@ -94,32 +150,72 @@ namespace LogDetector.Controllers
                 return BadRequest(new { success = false, message = "IP Address is required." });
             }
 
+            var cleanIp = ipAddress.Trim();
+            var cleanReason = string.IsNullOrWhiteSpace(reason) ? "Flagged malicious activity" : reason.Trim();
+
             var item = new BlockedIp
             {
-                IpAddress = ipAddress.Trim(),
-                Reason = string.IsNullOrWhiteSpace(reason) ? "Flagged malicious activity" : reason.Trim(),
+                IpAddress = cleanIp,
+                Reason = cleanReason,
                 BlockedBy = User.Identity?.Name ?? "Admin",
                 BlockedAt = DateTime.UtcNow
             };
 
             int id = await _blockedIpRepo.BlockIpAsync(item);
+            InvalidateAnalysisCaches();
+
+            await _hubContext.Clients.All.SendAsync("ReceiveSecurityNotification", new
+            {
+                title = "Firewall Rule Added",
+                message = $"IP {cleanIp} blocked ({cleanReason}).",
+                severity = "warning",
+                timestamp = DateTime.UtcNow
+            });
+
             return Json(new { success = true, id });
         }
 
-        // Called via $.post('/Admin/UnblockIp', { id })
         [HttpPost]
         public async Task<IActionResult> UnblockIp(int id)
         {
-            bool removed = await _blockedIpRepo.UnblockIpAsync(id);
+            var existing = await _genericBlockedIpRepo.GetByIdAsync(id);
+            bool removed = await _genericBlockedIpRepo.DeleteByIdAsync(id);
+            if (removed)
+            {
+                InvalidateAnalysisCaches();
+                await _hubContext.Clients.All.SendAsync("ReceiveSecurityNotification", new
+                {
+                    title = "Firewall Rule Removed",
+                    message = $"IP {existing?.IpAddress ?? $"#{id}"} was unblocked.",
+                    severity = "info",
+                    timestamp = DateTime.UtcNow
+                });
+            }
             return Json(new { success = removed });
         }
 
-        // Called via $.post('/Admin/DeleteBatch', { id })
         [HttpPost]
         public async Task<IActionResult> DeleteBatch(int id)
         {
             bool deleted = await _batchRepo.DeleteBatchAsync(id);
+            if (deleted)
+            {
+                InvalidateAnalysisCaches();
+                await _hubContext.Clients.All.SendAsync("ReceiveSecurityNotification", new
+                {
+                    title = "Log Batch Deleted",
+                    message = $"Batch #{id} and associated threat entries were removed.",
+                    severity = "info",
+                    timestamp = DateTime.UtcNow
+                });
+            }
             return Json(new { success = deleted });
+        }
+
+        private void InvalidateAnalysisCaches()
+        {
+            _cache.Remove("DashboardSummaryCache");
+            _cache.Remove("ViewComponentSummaryCache");
         }
 
         private async Task<LogBatch> ParseAndStoreStreamAsync(Stream stream, string fileName, string uploadedByEmail)

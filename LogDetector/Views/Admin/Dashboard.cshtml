@@ -16,19 +16,23 @@
 <div class="container-fluid px-lg-4 py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div>
-            <span class="badge bg-primary mb-1">ADMIN PANEL &bull; FULL PRIVILEGES</span>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <span class="badge bg-primary">ADMIN PANEL &bull; FULL PRIVILEGES</span>
+                <span class="badge bg-info text-dark" id="adminCacheBadge"><i class="fa-solid fa-memory me-1"></i>Cache: Checking...</span>
+                <span class="badge bg-secondary" id="adminSessionBadge"><i class="fa-solid fa-user-clock me-1"></i>Session: Active</span>
+            </div>
             <h3 class="fw-bold m-0">Security Administrator Control Center</h3>
-            <span class="text-muted small">Signed in as <strong>@fullName</strong> &mdash; Upload logs, manage firewall blocks, and inspect server analysis</span>
+            <span class="text-muted small">Signed in as <strong>@fullName</strong> &mdash; Upload logs, manage firewall blocks, and broadcast real-time SignalR alerts</span>
         </div>
         <div class="d-flex gap-2">
             <a asp-controller="Monitor" asp-action="Dashboard" class="btn btn-sm btn-dark">
                 <i class="fa-solid fa-chart-area me-1 text-success"></i> Open Server Monitor View
             </a>
             <button type="button" class="btn btn-sm btn-success" id="btnSampleScan">
-                <i class="fa-solid fa-flask me-1"></i> Run Server Attack Scan
+                <i class="fa-solid fa-flask me-1"></i> Run Server Attack Scan (<code>$.post</code>)
             </button>
             <button type="button" class="btn btn-sm btn-outline-primary" id="btnRefreshData">
-                <i class="fa-solid fa-rotate me-1"></i> Refresh 
+                <i class="fa-solid fa-rotate me-1"></i> Refresh (<code>$.get</code>)
             </button>
         </div>
     </div>
@@ -41,7 +45,7 @@
                     <div>
                         <span class="text-muted small fw-semibold">Total Logs Parsed</span>
                         <h4 class="fw-bold my-1" id="statTotalLines">0</h4>
-                        <span class="text-success small"><i class="fa-solid fa-bolt"></i> Total Analyzed</span>
+                        <span class="text-success small"><i class="fa-solid fa-bolt"></i> ReadOnlySpan&lt;char&gt;</span>
                     </div>
                     <div class="bg-light p-3 rounded text-primary"><i class="fa-solid fa-database fa-lg"></i></div>
                 </div>
@@ -65,7 +69,7 @@
                     <div>
                         <span class="text-muted small fw-semibold">Avg Parse Throughput</span>
                         <h4 class="fw-bold my-1"><span id="statThroughput">0</span> <span class="fs-6 fw-normal text-muted">lines/s</span></h4>
-                        <span class="text-info small"><i class="fa-solid fa-gauge-high"></i> speed</span>
+                        <span class="text-info small"><i class="fa-solid fa-gauge-high"></i> Dapper Bulk Insert</span>
                     </div>
                     <div class="bg-light p-3 rounded text-info"><i class="fa-solid fa-microchip fa-lg"></i></div>
                 </div>
@@ -77,7 +81,7 @@
                     <div>
                         <span class="text-muted small fw-semibold">Blocked Attacker IPs</span>
                         <h4 class="fw-bold my-1 text-dark" id="statBlockedIps">0</h4>
-                        <span class="text-muted small">Active Firewall Rules</span>
+                        <span class="text-muted small">Generic Repository&lt;T&gt;</span>
                     </div>
                     <div class="bg-light p-3 rounded text-dark"><i class="fa-solid fa-ban fa-lg"></i></div>
                 </div>
@@ -85,18 +89,21 @@
         </div>
     </div>
 
+    <!-- Admin-Only File Upload via $.ajax -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <h5 class="fw-bold mb-3"><i class="fa-solid fa-file-arrow-up me-2 text-primary"></i>Ingest Raw Log File</h5>
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-file-arrow-up me-2 text-primary"></i>Ingest Raw Log File via <code>$.ajax</code> (Admin Privilege)</h5>
             <div class="upload-zone text-center p-4" onclick="document.getElementById('logInput').click()">
                 <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
                 <p class="mb-1 fw-semibold">Click to select an <code>access.log</code> or <code>.txt</code> file to stream &amp; parse</p>
+                <span class="text-muted small">Uploads via jQuery <code>$.ajax</code> FormData &rarr; C# <code>ReadOnlySpan&lt;char&gt;</code> &rarr; Dapper &rarr; SignalR Broadcast</span>
                 <input type="file" id="logInput" class="d-none" accept=".log,.txt">
             </div>
             <div id="uploadAlert" class="alert mt-3 mb-0 d-none" role="alert"></div>
         </div>
     </div>
 
+    <!-- Chart + IP Watchlist -->
     <div class="row g-4 mb-4">
         <div class="col-lg-7">
             <div class="card border-0 shadow-sm h-100">
@@ -111,7 +118,7 @@
         <div class="col-lg-5">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-header bg-white fw-bold py-3">
-                    <i class="fa-solid fa-ban text-danger me-1"></i> Firewall Blocked IP Management
+                    <i class="fa-solid fa-ban text-danger me-1"></i> Firewall Blocked IP Management (<code>$.post</code>)
                 </div>
                 <div class="card-body">
                     <form id="blockIpForm" class="row g-2 mb-3">
@@ -133,6 +140,7 @@
         </div>
     </div>
 
+    <!-- Flagged Threat Records Table with Admin Actions -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span class="fw-bold">Flagged Threat Log Records (Admin Controls)</span>
@@ -156,11 +164,11 @@
                             <th>Target URI</th>
                             <th>Classification</th>
                             <th>Severity</th>
-                            <th>Admin Actions</th>
+                            <th>Admin Actions (<code>$.post</code>)</th>
                         </tr>
                     </thead>
                     <tbody id="threatTableBody">
-                        <tr><td colspan="7" class="text-center py-3 text-muted">Loading threat records via ...</td></tr>
+                        <tr><td colspan="7" class="text-center py-3 text-muted">Loading threat records via <code>$.get</code>...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -208,6 +216,13 @@
                 $('#statActiveThreats').text(data.activeThreats.toLocaleString());
                 $('#statThroughput').text(data.avgThroughput.toLocaleString());
                 $('#statBlockedIps').text(data.blockedIps.length);
+
+                if (data.cacheStatus) {
+                    $('#adminCacheBadge').html(`<i class="fa-solid fa-memory me-1"></i>Cache: ${escapeHtml(data.cacheStatus)}`);
+                }
+                if (data.sessionData) {
+                    $('#adminSessionBadge').html(`<i class="fa-solid fa-user-clock me-1"></i>Session Scans: ${data.sessionData.scansThisSession} | Last: ${escapeHtml(data.sessionData.lastScannedFile)}`);
+                }
 
                 renderChart(data.breakdown);
                 renderThreats(data.threats);
@@ -327,11 +342,11 @@
 
             const alertBox = $('#uploadAlert');
             alertBox.removeClass('d-none alert-success alert-danger').addClass('alert-info')
-                .text('Streaming file ...');
+                .text('Streaming file via $.ajax to C# ReadOnlySpan<char> parser...');
 
             $.ajax({
                 url: '/Admin/UploadLogFile',
-                type: '',
+                type: 'POST',
                 data: formData,
                 processData: false,
                 contentType: false,

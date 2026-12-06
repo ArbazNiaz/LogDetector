@@ -91,6 +91,11 @@ namespace LogDetector.Areas.Identity.Pages.Account
                 await _userManager.AddToRoleAsync(user, targetRole);
                 await _signInManager.SignInAsync(user, isPersistent: false);
 
+                HttpContext.Session.SetString("ActivePortalRole", targetRole);
+                HttpContext.Session.SetString("UserFullName", user.FullName);
+                HttpContext.Session.SetString("SessionLoginTime", DateTime.UtcNow.ToString("HH:mm:ss 'UTC'"));
+                HttpContext.Session.SetInt32("SessionScansCount", 0);
+
                 return targetRole == "Viewer"
                     ? RedirectToAction("Dashboard", "Monitor")
                     : RedirectToAction("Dashboard", "Admin");

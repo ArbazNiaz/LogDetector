@@ -77,6 +77,11 @@ namespace LogDetector.Areas.Identity.Pages.Account
 
             if (result.Succeeded)
             {
+                HttpContext.Session.SetString("ActivePortalRole", Input.SelectedRole);
+                HttpContext.Session.SetString("UserFullName", user.FullName);
+                HttpContext.Session.SetString("SessionLoginTime", DateTime.UtcNow.ToString("HH:mm:ss 'UTC'"));
+                HttpContext.Session.SetInt32("SessionScansCount", 0);
+
                 if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 {
                     return LocalRedirect(returnUrl);

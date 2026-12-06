@@ -89,4 +89,14 @@ namespace LogDetector.Models
         public string ThreatType { get; set; } = string.Empty;
         public int Count { get; set; }
     }
+
+    public class SecuritySummaryViewModel
+    {
+        public int TotalBatches { get; set; }
+        public int TotalThreatRecords { get; set; }
+        public int TotalBlockedIps { get; set; }
+        public string SessionRole { get; set; } = "Guest";
+        public int SessionScans { get; set; }
+        public string CacheSource { get; set; } = "SQL Dapper";
+    }
 }
