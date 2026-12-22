@@ -1,0 +1,152 @@
+@model string
+@{
+    var project = (ProjectInfo)ViewData["Project"]!;
+    var pages = new[] {
+        ("overview","layout-dashboard","Overview","Security overview"),
+        ("threats","shield-alert","Threat explorer","Threat explorer"),
+        ("monitor","activity","Live monitor","Live monitor"),
+        ("files","files","Log files","Log files"),
+        ("blocks","ban","Blocked IPs","Blocked IPs"),
+        ("reports","chart-no-axes-combined","Reports","Reports"),
+        ("settings","settings","Settings","Settings"),
+        ("help","circle-help","Help","Help")
+    };
+    var tab = pages.Any(p => p.Item1 == Model) ? Model : "overview";
+    var title = pages.First(p => p.Item1 == tab).Item4;
+    ViewData["Title"] = title + " · " + project.Name;
+    bool edit = project.Role != ProjectRole.Viewer;
+}
+<button class="shade toggleRail" aria-label="Close menu"></button>
+<aside class="rail" aria-label="Sidebar">
+    <partial name="_Brand"/>
+    @await Component.InvokeAsync("ProjectMenu")
+    <nav aria-label="Project navigation">
+        @foreach (var (key, icon, name, _) in pages)
+        {
+            @if (key == "overview" || key == "files")
+            {
+                <p class="smallcap">@(key == "overview" ? "Monitor" : "Manage")</p>
+            }
+            @if (key == "settings")
+            {
+                <a class="nav" href="/Projects"><i data-icon="layers"></i>All projects</a>
+                @if (project.Role == ProjectRole.Admin)
+                {
+                    <a class="nav" href="/Projects/Manage/@project.Id"><i data-icon="users"></i>Project access</a>
+                }
+                <hr/>
+            }
+            <a class="nav @(key == tab ? "active" : "")" href="?tab=@key" aria-current="@(key == tab ? "page" : null)"><i data-icon="@icon"></i>@name</a>
+        }
+    </nav>
+    <div class="railbot">@await Component.InvokeAsync("UserMenu")</div>
+</aside>
+<div class="content">
+    <header class="phone between">
+        <div class="flex"><button class="icon toggleRail" aria-label="Open menu"><i data-icon="menu"></i></button><partial name="_Brand"/></div>
+        <button class="icon bell" aria-label="Notifications"><i data-icon="bell"></i></button>
+    </header>
+    <main id="main" data-project="@project.Id" data-tab="@tab" data-account="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
+        @Html.AntiForgeryToken()
+        <div class="heading between">
+            <div class="title"><h1>@title</h1>
+                <div class="snapshot flex"><i data-icon="folder"></i><span class="clip">@project.Name</span> · @project.Role <span id="asOf"></span></div>
+            </div>
+            <div class="flex tools">
+                @if (tab == "overview")
+                {
+                    <select id="hours" aria-label="Log time range">
+                        <option value="0">All log dates</option><option value="1">Last log hour</option>
+                        <option value="24">Last 24 hours</option><option value="168">Last 7 days</option>
+                    </select>
+                }
+                @if (edit && tab is "overview" or "monitor" or "files")
+                {
+                    <button class="btn primary" data-open="upload"><i data-icon="upload"></i>Upload logs</button>
+                }
+                @if (tab == "threats")
+                {
+                    <a class="btn" id="download" href="Export"><i data-icon="download"></i>Export CSV</a>
+                }
+                @if (tab == "blocks" && edit)
+                {
+                    <button class="btn primary" data-open="block"><i data-icon="plus"></i>Add IP</button>
+                }
+                <div class="headend"><button class="icon bell" aria-label="Notifications"><i data-icon="bell"></i></button></div>
+            </div>
+        </div>
+        <div id="connection" hidden role="status" class="message"></div>
+        <div class="stack overview">
+            @switch (tab)
+            {
+                case "overview":
+                    <partial name="_Overview"/>
+                    break;
+                case "threats":
+                    <partial name="_Explorer"/>
+                    break;
+                case "files":
+                    <section class="panel tablebox" id="files"></section>
+                    break;
+                case "monitor":
+                    <section class="panel">
+                        <div class="between panelhead wrap"><div><h2>Latest imported requests</h2>
+                            <p class="small">Up to 100 entries in import order. Updates when an import completes.</p></div>
+                            <button class="btn" id="pause">Pause updates</button>
+                        </div>
+                        <div id="feed"></div>
+                    </section>
+                    break;
+                case "blocks":
+                    <section class="panel"><div class="panelhead stack"><p class="small">These addresses are flagged in this project. Firewall rules are unchanged.</p>
+                        <input type="search" id="findBlock" aria-label="Filter blocked IPs" placeholder="Search address or reason"/></div>
+                        <div id="blocks"></div></section>
+                    break;
+                case "reports":
+                    <section class="panel">
+                        @foreach (var (kind, name, description) in new[] {
+                            ("findings","All findings","Open and resolved findings with time, source and request path."),
+                            ("summary","Open threats","Unresolved findings grouped by category."),
+                            ("activity","Traffic activity","Requests and detections grouped by time interval.") })
+                        {
+                            <div class="row wrap"><span class="mark"><i data-icon="file-down"></i></span>
+                                <span class="grow">@name<small>@description</small></span>
+                                <a class="btn" href="Export?kind=@kind"><i data-icon="download"></i>CSV</a>
+                            </div>
+                        }
+                    </section>
+                    <p class="small">Reports include all log dates. To export a selection, apply filters in the <a class="link" href="?tab=threats">threat explorer</a>.</p>
+                    break;
+                case "settings":
+                    <section class="panel pad stack">
+                        <h2>Display preferences</h2>
+                        <label>Show timestamps in<select id="zone"><option value="utc">UTC</option><option value="local">My local time</option></select></label>
+                        <label class="flex"><input type="checkbox" id="popups"/>Show project notification pop-ups</label>
+                        <small>Preferences are saved for this account in this browser. CSV timestamps always use UTC.</small>
+                    </section>
+                    <section class="panel pad stack">
+                        <h2>Project access</h2>
+                        <p>You’re signed in as @User.Identity?.Name with @project.Role access.</p>
+                        @if (project.Role == ProjectRole.Admin)
+                        {
+                            <a class="link" href="/Projects/Manage/@project.Id">Manage project and members<i data-icon="chevron-right"></i></a>
+                        }
+                        <a class="link" href="/Projects">Switch or create a project</a>
+                    </section>
+                    break;
+                case "help":
+                    <partial name="_Help"/>
+                    break;
+            }
+        </div>
+    </main>
+</div>
+<partial name="_Dialogs"/>
+@section Scripts {
+    <script src="~/lib/signalr.min.js"></script>
+    @if (tab == "overview")
+    {
+        <script src="~/lib/chart.js"></script>
+    }
+    <script src="~/js/workspace.js" asp-append-version="true"></script>
+}

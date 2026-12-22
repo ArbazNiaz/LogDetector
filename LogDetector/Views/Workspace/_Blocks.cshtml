@@ -1,0 +1,15 @@
+@model IEnumerable<BlockedIp>
+@if (!Model.Any()) { <div class="pad"><h2>No blocked IPs</h2><p>Addresses added to the blocklist will appear here.</p></div> }
+@foreach (var block in Model)
+{
+    <div class="row wrap">
+        <span class="mark"><i data-icon="ban"></i></span>
+        <span class="grow projectName"><span class="mono">@block.Ip</span><small>@block.Reason</small></span>
+        <small><time data-time="@block.Created"></time> <span class="zone"></span></small>
+        @if (((ProjectInfo)ViewData["Project"]!).Role != ProjectRole.Viewer)
+        {
+            <button class="btn" data-unblock="@block.Id">Unblock</button>
+        }
+    </div>
+}
+<div id="noBlock" class="pad" hidden>No matching addresses.</div>

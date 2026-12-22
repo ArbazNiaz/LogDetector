@@ -1,49 +1,36 @@
-@{
-    Layout = "_Layout";
-    ViewData["Title"] = "High-Performance Log Analysis";
-}
-
-<header class="hero-section text-center">
-    <div class="container">
-        <h1 class="display-4 fw-bold mb-3">High-Performance Security Log Parser</h1>
-        <p class="lead col-lg-8 mx-auto text-light opacity-75">
-            Ingest, parse, and monitor HTTP access logs in real time. Built with role-separated access for Security Administrators and Read-Only Log Viewers using C# <code>ReadOnlySpan&lt;char&gt;</code>, Dapper repositories, and jQuery AJAX.
-        </p>
-        <div class="mt-4">
-            <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary btn-lg me-2">Create Account</a>
-            <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-light btn-lg">Portal Sign In</a>
-        </div>
-    </div>
-</header>
-
-<section id="features" class="py-5">
-    <div class="container">
-        <div class="text-center mb-5">
-            <h2 class="fw-bold">Role-Separated Security Architecture</h2>
-            <p class="text-muted">Clear separation between administrative ingestion controls and read-only server log monitoring.</p>
-        </div>
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm text-center p-4">
-                    <div class="feature-icon"><i class="fa-solid fa-user-lock"></i></div>
-                    <h5 class="fw-bold">Admin Panel (<code>Admin</code>)</h5>
-                    <p class="text-muted small">Full privileges to upload raw <code>.log</code> files via <code>$.ajax</code>, run threat scans, block attacker IPs, resolve alerts, and inspect every page.</p>
+@{ ViewData["Title"] = "Server log analysis"; }
+<div class="public">
+    <header class="between"><partial name="_Brand"/><div class="flex">
+        <a class="link" href="/Account/Login">Sign in</a>
+        <a class="btn primary" href="/Account/Register">Register</a>
+    </div></header>
+    <main id="main">
+        <section class="hero">
+            <div>
+                <strong class="kicker">Server log analysis</strong>
+                <h1>Find the requests behind <em>the spike.</em></h1>
+                <p>Review suspicious traffic in Apache and Nginx logs. Keep each website’s files, findings and team access in a separate project.</p>
+                <div class="flex wrap"><a class="btn primary" href="/Account/Register">Create account</a>
+                <a class="btn" href="/Account/Login">Sign in</a></div>
+            </div>
+            <div class="stage"><partial name="_Ribbons"/>
+                <div class="incident">
+                    <div class="between"><span class="flex"><i data-icon="file-text"></i>access.log</span><small>Sample finding</small></div>
+                    <div class="case"><h2>Repeated login failures</h2><p>Three requests from one IP returned 401 within a minute.</p></div>
+                    <div class="extract">
+                        @foreach (var time in new[] {"10:02:09","10:02:31","10:02:48"})
+                        {
+                            <div class="between"><code>@time</code><code>POST /auth/login</code><b>401</b></div>
+                        }
+                    </div>
+                    <div class="between"><span class="mono">192.0.2.73</span><span class="orange small">Awaiting review</span></div>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm text-center p-4">
-                    <div class="feature-icon"><i class="fa-solid fa-eye"></i></div>
-                    <h5 class="fw-bold">Server Monitor (<code>Viewer</code>)</h5>
-                    <p class="text-muted small">Dedicated read-only portal to inspect live server log analysis, Chart.js threat vectors, and backend parser telemetry via <code>$.get</code>.</p>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm text-center p-4">
-                    <div class="feature-icon"><i class="fa-solid fa-database"></i></div>
-                    <h5 class="fw-bold">Dapper + 4 Repositories</h5>
-                    <p class="text-muted small">Four decoupled repository interfaces injected via DI execute parameterized SQL queries against SQL Server.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
+        </section>
+        <section class="tour">
+            <div><span class="mark"><i data-icon="folder"></i></span><h2>Separate your sites</h2><p>Give each website its own project and choose who can view or moderate it.</p></div>
+            <div><span class="mark"><i data-icon="file-up"></i></span><h2>Import access logs</h2><p>Upload a file or scan the included sample to see how detections work.</p></div>
+            <div><span class="mark"><i data-icon="shield-check"></i></span><h2>Review as a team</h2><p>Trace findings to a request, resolve alerts and export your results.</p></div>
+        </section>
+    </main>
+</div>

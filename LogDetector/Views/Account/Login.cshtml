@@ -1,0 +1,18 @@
+@model LoginInput
+@{ ViewData["Title"] = "Sign in"; }
+<main class="entry" id="main">
+    <partial name="_Intro"/>
+    <section class="formside"><div class="authform stack">
+        <partial name="_Brand"/>
+        <div><h1>Welcome back</h1><p>Sign in to your projects.</p></div>
+        <form method="post" class="stack">
+            <div asp-validation-summary="All" class="red small"></div>
+            <label>Email address<input asp-for="Email" autocomplete="username" required /></label>
+            <label>Password<span class="field"><input asp-for="Password" autocomplete="current-password" required />
+                <button type="button" class="icon reveal" aria-label="Show or hide password"><i data-icon="eye"></i></button></span></label>
+            <label class="flex"><input asp-for="RememberMe"/>Remember me</label>
+            <button class="btn primary">Sign in</button>
+        </form>
+        <a class="link" href="/Account/Register">Create an account</a>
+    </div></section>
+</main>

@@ -1,0 +1,33 @@
+@model IEnumerable<LogFile>
+@{ bool admin = ((ProjectInfo)ViewData["Project"]!).Role == ProjectRole.Admin; }
+@if (!Model.Any())
+{
+    <div class="pad"><h2>No log files yet</h2><p>Imported files and scan progress will appear here.</p></div>
+}
+@foreach (var f in Model)
+{
+    <div class="row wrap" data-file="@f.Id">
+        <span class="mark"><i data-icon="file-text"></i></span>
+        <span class="grow projectName">@f.Name <small>#@f.Id · @f.UploadedBy · <time data-time="@f.Uploaded"></time> <span class="zone"></span></small>
+            <small>@f.Requests.ToString("N0") requests · @f.Detections detections · @f.Skipped skipped
+                @if (f.DurationMs > 0)
+                {
+                    <span> · @f.DurationMs ms · @((f.Requests*1000L/f.DurationMs).ToString("N0")) requests/s</span>
+                }
+            </small>
+        </span>
+        @if (f.Status is "Processing" or "Queued")
+        {
+            <span class="blue running">@f.Status · @f.Progress%</span>
+        }
+        else
+        {
+            <span class="@(f.Status == "Complete" ? "mint" : "red")">@f.Status</span>
+            @if (f.Detections > 0) { <a class="btn" href="?tab=threats&fileId=@f.Id">Review</a> }
+            @if (admin)
+            {
+                <button class="icon red" data-delete="@f.Id" aria-label="Delete @f.Name"><i data-icon="trash-2"></i></button>
+            }
+        }
+    </div>
+}

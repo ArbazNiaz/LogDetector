@@ -1,0 +1,46 @@
+<div class="insights">
+    <section class="panel activity">
+        <div class="between plothead"><h2>Traffic activity</h2>
+            <div class="flex plottools">
+                <a class="link" id="peak" hidden>Inspect peak</a>
+                <div class="seg" aria-label="Chart style">
+                    <button data-chart="line" aria-label="Line chart" aria-pressed="true"><i data-icon="chart-line"></i></button>
+                    <button data-chart="bar" aria-label="Bar chart" aria-pressed="false"><i data-icon="chart-column-big"></i></button>
+                </div>
+            </div>
+        </div>
+        <div class="summary between">
+            <div class="flex total"><strong id="total">–</strong></div>
+            <div class="measures">
+                <button data-metric="detections" aria-pressed="true">Detections</button>
+                <button data-metric="requests" aria-pressed="false">Requests</button>
+            </div>
+        </div>
+        <div class="graph"><canvas id="chart" aria-label="Activity by time interval" role="img"></canvas>
+            <div id="noData" class="stack" hidden>
+                <h2>No requests yet</h2>
+                @if (((ProjectInfo)ViewData["Project"]!).Role != ProjectRole.Viewer)
+                {
+                    <p class="small">Upload an access log or run a sample scan.</p>
+                    <button class="btn sample">Scan sample log</button>
+                }
+                else { <p>Ask your moderator to import a log.</p> }
+            </div>
+        </div>
+    </section>
+    <section class="panel types more">
+        <div class="between typehead"><h2>Open threats</h2><button class="icon expand" aria-label="Toggle breakdown" aria-expanded="true"><i data-icon="chevron-down"></i></button></div>
+        <div class="flex total"><strong id="open">–</strong><a id="high" class="urgent" hidden></a></div>
+        <div class="typeRows"></div>
+    </section>
+</div>
+<section class="panel tablebox" id="queue">
+    <div class="between panelhead wrap"><h2>Review queue</h2>
+        <div class="seg">
+            <button data-level="" aria-pressed="true">All open</button>
+            <button data-level="High" aria-pressed="false">High</button>
+            <button data-level="Medium" aria-pressed="false">Medium</button>
+        </div>
+    </div>
+    <div id="rows" aria-live="polite"></div>
+</section>

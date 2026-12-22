@@ -1,0 +1,21 @@
+@model Detail
+@{ var t = Model.Threat; }
+<div>
+    <p class="small">Finding #@t.Id · @t.Severity severity · @(t.Resolved ? "Resolved" : "Open")</p>
+    <h2>@t.Category</h2>
+</div>
+<dl>
+    <div><dt>Detected</dt><dd><time data-time="@t.Detected"></time> <span class="zone"></span></dd></div>
+    <div><dt>Source IP</dt><dd class="mono">@t.Ip</dd></div>
+    <div><dt>Request</dt><dd class="mono">@t.Method @t.Path</dd></div>
+    <div><dt>Log file</dt><dd><a class="link" href="?tab=threats&fileId=@t.FileId">@Model.File.Name</a></dd></div>
+    <div><dt>Project blocklist</dt><dd>@(Model.Blocked ? "Listed" : "Not listed")</dd></div>
+</dl>
+<p>Query strings are omitted from stored paths. Check the original log before taking action.</p>
+<a class="link" href="?tab=threats&ip=@t.Ip">Review findings from this IP<i data-icon="chevron-right"></i></a>
+@if (((ProjectInfo)ViewData["Project"]!).Role != ProjectRole.Viewer)
+{
+    <button class="btn primary" data-resolve="@t.Id" data-value="@((!t.Resolved).ToString().ToLowerInvariant())">@(t.Resolved ? "Reopen finding" : "Mark resolved")</button>
+    @if (!Model.Blocked) { <button class="btn" data-ip="@t.Ip">Add IP to blocklist</button> }
+    else { <a href="?tab=blocks" class="link">Review blocklist</a> }
+}

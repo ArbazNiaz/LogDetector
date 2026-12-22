@@ -361,3 +361,19 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+
+# Include sample logs required by the application
+!LogDetector/Samples/access.log
+!LogDetector/Samples/Web2.log
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Environment variables and local configuration
+.env
+.env.local
+appsettings.Local.json

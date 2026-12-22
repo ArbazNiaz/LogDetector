@@ -1,0 +1,7 @@
+<header class="projectHeader">
+    <div class="between"><partial name="_Brand"/>@await Component.InvokeAsync("UserMenu")</div>
+</header>
+@if (TempData["Message"] is string message)
+{
+    <div class="message" role="status">@message</div>
+}

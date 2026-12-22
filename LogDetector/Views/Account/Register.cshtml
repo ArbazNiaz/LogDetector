@@ -1,0 +1,23 @@
+@model RegisterInput
+@{ ViewData["Title"] = "Register"; }
+<main class="entry" id="main">
+    <partial name="_Intro"/>
+    <section class="formside"><div class="authform stack">
+        <partial name="_Brand"/>
+        <div><h1>Create an account</h1><p>Start a project or join your team.</p></div>
+        <form method="post" class="stack">
+            <div asp-validation-summary="All" class="red small"></div>
+            <div class="flex">
+                <label class="grow">First name<input asp-for="FirstName" autocomplete="given-name" required /></label>
+                <label class="grow">Last name<input asp-for="LastName" autocomplete="family-name" required /></label>
+            </div>
+            <label>Email address<input asp-for="Email" autocomplete="username" required /></label>
+            <label>Password<span class="field"><input asp-for="Password" autocomplete="new-password" minlength="8" required />
+                <button type="button" class="icon reveal" aria-label="Show or hide password"><i data-icon="eye"></i></button></span>
+                <small>Use at least 8 characters with uppercase, lowercase and a number.</small></label>
+            <label>Confirm password<input asp-for="ConfirmPassword" autocomplete="new-password" required /></label>
+            <button class="btn primary">Create account</button>
+        </form>
+        <a class="link" href="/Account/Login">Already registered? Sign in</a>
+    </div></section>
+</main>

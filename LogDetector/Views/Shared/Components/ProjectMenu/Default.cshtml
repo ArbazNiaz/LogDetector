@@ -1,0 +1,12 @@
+@model List<ProjectInfo>
+@{ var current = ViewData["Project"] as ProjectInfo; }
+<label class="search flex">
+    <i data-icon="folder"></i>
+    <select id="switchProject" class="grow" aria-label="Switch project">
+        @foreach (var project in Model)
+        {
+            <option value="@project.Id" selected="@(current?.Id == project.Id)">@project.Name</option>
+        }
+        <option value="">All projects…</option>
+    </select>
+</label>

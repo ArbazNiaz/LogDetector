@@ -1,0 +1,46 @@
+@model List<ProjectInfo>
+@{
+    ViewData["Title"] = "Projects";
+    var active = Context.Session.GetInt32("ActiveProject");
+}
+<partial name="_ProjectHeader"/>
+<main id="main" class="projectHome stack">
+    <div class="heading between">
+        <div class="title"><h1>Your projects</h1><p>Choose a website to review its logs and findings.</p></div>
+        <button class="btn primary" data-open="createProject"><i data-icon="plus"></i>New project</button>
+    </div>
+    <section class="panel">
+        @if (Model.Count == 0)
+        {
+            <div class="pad stack">
+                <span class="mark"><i data-icon="folder-open"></i></span><h2>Create your first project</h2>
+                <p>You’ll be its admin. To join an existing project, ask its admin to add your registered email address.</p>
+                <form class="flex wrap" method="post" asp-action="Create">
+                    <input class="grow" aria-label="Project name" name="name" placeholder="e.g. Web 1" maxlength="80" required/>
+                    <button class="btn primary">Create project</button>
+                </form>
+            </div>
+        }
+        @foreach (var project in Model.OrderByDescending(p => p.Id == active))
+        {
+            <div class="row wrap">
+                <span class="mark"><i data-icon="folder"></i></span>
+                <a class="grow projectName" href="/p/@project.Id/Index">@project.Name
+                    <small>@project.Role @(project.Id == active ? " · Last opened" : "")</small>
+                </a>
+                @if (project.Role == ProjectRole.Admin)
+                {
+                    <a class="btn" href="/Projects/Manage/@project.Id">Manage</a>
+                }
+                <a class="btn" href="/p/@project.Id/Index">Open<i data-icon="chevron-right"></i></a>
+            </div>
+        }
+    </section>
+</main>
+<dialog id="createProject" aria-label="New project">
+    <div class="modalhead between"><h2>New project</h2><button data-close class="icon" aria-label="Close"><i data-icon="x"></i></button></div>
+    <form class="modalbody" method="post" asp-action="Create">
+        <label>Project name<input autofocus name="name" placeholder="e.g. Web 2" maxlength="80" required/></label>
+        <p>Only you have access until you add members.</p><button class="btn primary">Create project</button>
+    </form>
+</dialog>

@@ -1,0 +1,31 @@
+<dialog id="details" class="drawer" aria-label="Review finding">
+    <div class="modalhead between"><h2>Review finding</h2><button class="icon" data-close aria-label="Close"><i data-icon="x"></i></button></div>
+    <div class="modalbody"></div>
+</dialog>
+<dialog id="notifications" class="drawer" aria-label="Notifications">
+    <div class="modalhead between"><h2>Notifications</h2><button class="icon" data-close aria-label="Close"><i data-icon="x"></i></button></div>
+    <div class="modalbody"></div>
+</dialog>
+@if (((ProjectInfo)ViewData["Project"]!).Role != ProjectRole.Viewer)
+{
+    <dialog id="upload" aria-label="Upload logs">
+        <div class="modalhead between"><h2>Upload logs</h2><button data-close class="icon" aria-label="Close"><i data-icon="x"></i></button></div>
+        <form class="modalbody" id="uploadForm">
+            <p>Import an Apache or Nginx access log. Use a .log or .txt file up to 25 MiB.</p>
+            <label>Access log<input type="file" name="logFile" accept=".log,.txt" required/></label>
+            <progress hidden max="100" value="0" aria-label="Upload progress"></progress>
+            <button class="btn primary">Upload and scan</button>
+            <button type="button" class="btn sample">Scan sample log</button>
+            <small>The sample adds nine requests to this project.</small>
+        </form>
+    </dialog>
+    <dialog id="block" aria-label="Add IP">
+        <div class="modalhead between"><h2>Add IP to blocklist</h2><button data-close class="icon" aria-label="Close"><i data-icon="x"></i></button></div>
+        <form class="modalbody" id="blockForm">
+            <p>This flags the IP within the project. It does not change your firewall.</p>
+            <label>IP address<input name="ip" required maxlength="45" placeholder="192.0.2.73"/></label>
+            <label>Reason<input name="reason" required maxlength="200" placeholder="Reason for listing"/></label>
+            <button class="btn primary">Add IP</button>
+        </form>
+    </dialog>
+}

@@ -1,0 +1,61 @@
+@model ProjectPage
+@{ ViewData["Title"] = "Project settings"; int id = Model.Project.Id; }
+<partial name="_ProjectHeader"/>
+<main id="main" class="projectHome stack">
+    <div class="between wrap">
+        <a class="link" href="/Projects"><i data-icon="chevron-left"></i>All projects</a>
+        <a class="btn" href="/p/@id/Index">Open dashboard<i data-icon="chevron-right"></i></a>
+    </div>
+    <h1 class="projectName">@Model.Project.Name</h1>
+    <section class="panel pad stack">
+        <h2>Project access</h2>
+        <p>Viewers can review and export results. Moderators can also upload files, resolve or reopen findings and manage blocked IPs.</p>
+        <form method="post" asp-action="Grant" asp-route-id="@id" class="flex wrap alignEnd">
+            <label class="grow">Registered email<input name="email" type="email" required placeholder="colleague@example.com"/></label>
+            <label>Project role<select name="role"><option>Viewer</option><option>Moderator</option></select></label>
+            <button class="btn primary">Save access</button>
+        </form>
+        <div>
+            @foreach (var member in Model.Members)
+            {
+                <div class="row wrap">
+                    <span class="grow projectName">@member.Name<small>@member.Email</small></span>
+                    @if (member.Role == ProjectRole.Admin)
+                    {
+                        <strong>Admin · Owner</strong>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="Grant" asp-route-id="@id" class="flex">
+                            <input type="hidden" name="email" value="@member.Email"/>
+                            <select name="role" aria-label="Role for @member.Name">
+                                <option selected="@(member.Role == ProjectRole.Viewer)">Viewer</option>
+                                <option selected="@(member.Role == ProjectRole.Moderator)">Moderator</option>
+                            </select>
+                            <button class="btn">Save</button>
+                        </form>
+                        <form method="post" asp-action="Revoke" asp-route-id="@id" data-confirm="Remove this member’s project access?">
+                            <input type="hidden" name="userId" value="@member.UserId"/>
+                            <button class="link red">Remove</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+    <section class="panel pad stack">
+        <h2>Project name</h2>
+        <form class="flex wrap" method="post" asp-action="Rename" asp-route-id="@id">
+            <input aria-label="Name" class="grow" name="name" value="@Model.Project.Name" maxlength="80" required/>
+            <button class="btn">Rename</button>
+        </form>
+    </section>
+    <details class="panel pad">
+        <summary class="red">Delete project</summary>
+        <p>This permanently deletes all imported records, findings and member access for this project. Type its name to confirm.</p>
+        <form class="flex wrap" method="post" asp-action="Delete" asp-route-id="@id" data-confirm="Permanently delete this project?">
+            <input class="grow" aria-label="Confirm project name" name="confirm" autocomplete="off" required/>
+            <button class="btn red">Delete project</button>
+        </form>
+    </details>
+</main>

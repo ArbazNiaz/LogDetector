@@ -1,0 +1,12 @@
+@model List<FeedEntry>
+@if (Model.Count == 0) { <p class="pad">Import an access log to populate this feed.</p> }
+@foreach (var r in Model)
+{
+    <div class="row wrap mono">
+        <small><time data-time="@r.Detected"></time> <span class="zone"></span></small>
+        <span>@r.Ip</span>
+        <b class="@(r.StatusCode >= 400 ? "red" : "mint")">@r.StatusCode</b>
+        <span>@r.Method</span><span class="grow clip" title="@r.Path">@r.Path</span>
+        <a class="link" href="?tab=threats&ip=@r.Ip">IP findings</a>
+    </div>
+}

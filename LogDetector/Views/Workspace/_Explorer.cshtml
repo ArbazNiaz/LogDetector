@@ -1,0 +1,16 @@
+<section class="panel tablebox">
+    <form class="filters" id="filters">
+        <label class="field grow"><i data-icon="search"></i>
+            <input name="search" type="search" aria-label="Search findings" placeholder="IP, path or threat type" maxlength="200"/>
+        </label>
+        <select name="severity" aria-label="Severity"><option value="">All severities</option><option>High</option><option>Medium</option></select>
+        <select name="state" aria-label="Status"><option value="">All statuses</option><option>Open</option><option>Resolved</option><option value="Blocked">Blocked IP</option></select>
+        <select name="category" aria-label="Category"><option value="">All types</option><option>SQL injection</option><option>Cross-site scripting</option><option>Path traversal</option><option>Repeated login failures</option></select>
+        <select name="sort" aria-label="Sort by"><option value="">Newest first</option><option value="oldest">Oldest first</option><option value="severity">High first</option></select>
+        <input name="ip" type="hidden"/><input name="fileId" type="hidden"/>
+        <input name="start" type="hidden"/><input name="end" type="hidden"/>
+        <button type="button" class="link" id="reset">Reset</button>
+    </form>
+    <div id="scope" hidden class="small sub"></div>
+    <div id="rows" aria-live="polite"></div>
+</section>

@@ -1,0 +1,12 @@
+@model ApplicationUser
+@{ var project = ViewData["Project"] as ProjectInfo; }
+@if (Model != null)
+{
+    <div class="user flex">
+        <span class="avatar">@Model.FirstName.FirstOrDefault()@Model.LastName.FirstOrDefault()</span>
+        <span class="grow clip" title="@Model.Email">@Model.FullName<small>@(project?.Role.ToString() ?? Model.Email)</small></span>
+        <form method="post" asp-controller="Account" asp-action="Logout">
+            <button title="Sign out" class="icon" aria-label="Sign out"><i data-icon="log-out"></i></button>
+        </form>
+    </div>
+}
